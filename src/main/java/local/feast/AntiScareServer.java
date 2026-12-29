@@ -1,10 +1,12 @@
 package local.feast;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -16,6 +18,7 @@ import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Score;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public final class AntiScareServer {
@@ -48,43 +51,59 @@ public final class AntiScareServer {
             }
         }
 
-        if (FeastConfig.clearVisionDebuffs() && Math.floorMod(now, 10L) == 0L) {
-            player.removeEffect(MobEffects.BLINDNESS);
-            player.removeEffect(MobEffects.DARKNESS);
-            player.removeEffect(MobEffects.CONFUSION);
+        if (Math.floorMod(now, 2L) == 0L) {
+            if (FeastConfig.clearVisionDebuffs()) {
+                player.removeEffect(MobEffects.BLINDNESS);
+                player.removeEffect(MobEffects.DARKNESS);
+                player.removeEffect(MobEffects.CONFUSION);
+            }
+            if (FeastConfig.enableGenericAntiScareHeuristics()) {
+                for (MobEffectInstance inst : List.copyOf(player.getActiveEffects())) {
+                    ResourceLocation effId = ForgeRegistries.MOB_EFFECTS.getKey(inst.getEffect());
+                    if (ScareRules.isScareMobEffect(effId, true)) {
+                        player.removeEffect(inst.getEffect());
+                    }
+                }
+            }
         }
 
         if (FeastConfig.restoreSanityInClarity() && Math.floorMod(now, 10L) == 0L) {
             SanityCompat.restoreFullSanity(player);
         }
 
-        if (FeastConfig.enableAmbushRepel() && Math.floorMod(now, 2L) == 0L) {
+        if (FeastConfig.enableAmbushRepel()) {
             double triggerRange = FeastConfig.ambushRepelTriggerRange();
             double triggerRangeSq = triggerRange * triggerRange;
             double targetDist = Math.max(triggerRange + 1.0, FeastConfig.ambushRepelTargetDistance());
-            AABB box = player.getBoundingBox().inflate(triggerRange);
+            double horrorTrigger = FeastConfig.enableGenericAntiScareHeuristics() ? Math.max(triggerRange, 7.5) : triggerRange;
+            double horrorTriggerSq = horrorTrigger * horrorTrigger;
+            double horrorTarget = FeastConfig.enableGenericAntiScareHeuristics() ? Math.max(targetDist, 14.0) : targetDist;
+            AABB box = player.getBoundingBox().inflate(horrorTrigger);
 
             for (LivingEntity mob : player.serverLevel().getEntitiesOfClass(LivingEntity.class, box)) {
                 if (mob == player || !mob.isAlive() || isAlwaysProtected(mob) || mob.isAlliedTo(player)) {
-                    continue;
-                }
-                if (mob.distanceToSqr(player) > triggerRangeSq) {
                     continue;
                 }
                 ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(mob.getType());
                 if (isProtectedNamespace(id)) {
                     continue;
                 }
-                if (isJumpscareDummy(id)) {
+                boolean dummy = isJumpscareDummy(id);
+                boolean horror = isHorrorEntity(id);
+                double effRangeSq = (horror || dummy) ? horrorTriggerSq : triggerRangeSq;
+                if (mob.distanceToSqr(player) > effRangeSq) {
+                    continue;
+                }
+                if (dummy) {
                     mob.discard();
                     continue;
                 }
                 boolean hostile = InfinityGear.isHostileEntityFor(player, mob);
-                boolean shouldRepel = isHorrorEntity(id)
+                boolean shouldRepel = horror
                     || (FeastConfig.repelAllCloseHostiles() && hostile)
                     || (hostile && mob.tickCount <= 15);
                 if (shouldRepel) {
-                    repelEntity(player, mob, targetDist, true);
+                    repelEntity(player, mob, horror ? horrorTarget : targetDist, true);
                 }
             }
         }
@@ -111,37 +130,41 @@ public final class AntiScareServer {
         }
 
         double triggerRange = FeastConfig.ambushRepelTriggerRange();
-        double triggerRangeSq = triggerRange * triggerRange;
         double targetDist = Math.max(triggerRange + 1.0, FeastConfig.ambushRepelTargetDistance());
+        double horrorTrigger = FeastConfig.enableGenericAntiScareHeuristics() ? Math.max(triggerRange, 7.5) : triggerRange;
+        double horrorTriggerSq = horrorTrigger * horrorTrigger;
+        double horrorTarget = FeastConfig.enableGenericAntiScareHeuristics() ? Math.max(targetDist, 14.0) : targetDist;
 
         for (ServerPlayer player : level.players()) {
             if (!isActive(player) || mob.isAlliedTo(player)) {
                 continue;
             }
-            if (mob.distanceToSqr(player) <= triggerRangeSq) {
+            if (mob.distanceToSqr(player) <= horrorTriggerSq) {
                 if (dummy) {
                     e.setCanceled(true);
                 } else {
-                    repelEntity(player, mob, targetDist, false);
+                    repelEntity(player, mob, horrorTarget, false);
                 }
                 return;
             }
         }
     }
 
-    public static boolean isHorrorEntity(ResourceLocation id) {
-        if (id == null) return false;
-        String namespace = id.getNamespace();
-        for (String entry : FeastConfig.horrorEntityNamespaces()) {
-            if (entry != null && entry.equalsIgnoreCase(namespace)) {
-                return true;
-            }
+    public static void onContainerOpen(PlayerContainerEvent.Open e) {
+        if (e.getEntity() instanceof ServerPlayer player
+            && isActive(player)
+            && e.getContainer() != null
+            && ScareRules.isBlockedScareMenu(e.getContainer().getClass().getName(), FeastConfig.enableGenericAntiScareHeuristics())) {
+            player.closeContainer();
         }
-        return false;
+    }
+
+    public static boolean isHorrorEntity(ResourceLocation id) {
+        return ScareRules.isHorrorEntity(id, FeastConfig.horrorEntityNamespaces(), FeastConfig.enableGenericAntiScareHeuristics());
     }
 
     private static boolean isJumpscareDummy(ResourceLocation id) {
-        return id != null && FeastConfig.jumpscareDummyEntityIds().contains(id.toString());
+        return ScareRules.isJumpscareDummy(id, FeastConfig.jumpscareDummyEntityIds(), FeastConfig.enableGenericAntiScareHeuristics());
     }
 
     private static boolean isAlwaysProtected(LivingEntity entity) {

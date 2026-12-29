@@ -163,6 +163,7 @@ public final class FeastConfig {
 
         public final ForgeConfigSpec.BooleanValue enableAntiScare;
         public final ForgeConfigSpec.BooleanValue antiScareWorksWithoutDish;
+        public final ForgeConfigSpec.BooleanValue enableGenericAntiScareHeuristics;
         public final ForgeConfigSpec.BooleanValue defuseFromTheFogCrash;
         public final ForgeConfigSpec.BooleanValue clearVisionDebuffs;
         public final ForgeConfigSpec.BooleanValue restoreSanityInClarity;
@@ -263,6 +264,7 @@ public final class FeastConfig {
             b.push("antiScare");
             enableAntiScare = b.comment("Master switch for the Clarity anti-jumpscare system.").define("enableAntiScare", true);
             antiScareWorksWithoutDish = b.comment("Allow anti-jumpscare protection even before drinking Clarity Tea or eating Origin Feast.").define("antiScareWorksWithoutDish", false);
+            enableGenericAntiScareHeuristics = b.comment("Enable built-in horror mod rules and universal heuristics (scare effects, entities, dummy mobs, and scare menus) even when existing TOML lists are outdated.").define("enableGenericAntiScareHeuristics", true);
             defuseFromTheFogCrash = b.comment("Zero out From The Fog's ftf.crash scoreboard counter for protected players to stop forced look-at, title flash, and 666M particle lag.").define("defuseFromTheFogCrash", true);
             clearVisionDebuffs = b.comment("Clear Blindness, Darkness, and Nausea while Clarity shield is active.").define("clearVisionDebuffs", true);
             restoreSanityInClarity = b.comment("Keep Sanity: Descent Into Madness (sanitydim) sanity at 100% while Clarity shield is active.").define("restoreSanityInClarity", true);
@@ -314,9 +316,12 @@ public final class FeastConfig {
         public final ForgeConfigSpec.DoubleValue compactHealthThreshold;
 
         public final ForgeConfigSpec.BooleanValue enableSoundShield;
+        public final ForgeConfigSpec.BooleanValue muteAllHorrorModAudio;
         public final ForgeConfigSpec.DoubleValue maxHostileSoundVolume;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> blockedSoundPatterns;
         public final ForgeConfigSpec.BooleanValue enableOverlayShield;
+        public final ForgeConfigSpec.BooleanValue enableGenericAntiScareHeuristics;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> blockedScreenPatterns;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> blockedGuiOverlayPatterns;
         public final ForgeConfigSpec.ConfigValue<List<? extends String>> blockedRenderListenerPrefixes;
         public final ForgeConfigSpec.BooleanValue enableCameraStabilizer;
@@ -340,10 +345,14 @@ public final class FeastConfig {
 
             b.push("antiScare");
             enableSoundShield = b.comment("Mute jumpscare sounds and clamp loud hostile/ambient sounds while Clarity shield is active.").define("enableSoundShield", true);
+            muteAllHorrorModAudio = b.comment("Mute all audio (including horror music, chase themes, ambience, and Mokey/Dweller sounds) from recognized horror mod namespaces while Clarity shield is active.").define("muteAllHorrorModAudio", true);
             maxHostileSoundVolume = b.comment("Maximum allowed volume for hostile/ambient/master/neutral sounds while Clarity shield is active.").defineInRange("maxHostileSoundVolume", 0.85, 0.1, 2.0);
             blockedSoundPatterns = b.comment("Case-insensitive substrings matching sound IDs to mute completely.")
                 .defineListAllowEmpty(List.of("blockedSoundPatterns"), () -> DEFAULT_BLOCKED_SOUND_PATTERNS, o -> o instanceof String s && !s.isBlank());
             enableOverlayShield = b.comment("Block jumpscare GUI overlays and gate MCreator RenderGuiEvent/ScreenEvent jumpscare listeners.").define("enableOverlayShield", true);
+            enableGenericAntiScareHeuristics = b.comment("Enable built-in horror mod rules and universal heuristics (render listeners, screens, overlays, sounds, and camera shake) even when existing TOML lists are outdated.").define("enableGenericAntiScareHeuristics", true);
+            blockedScreenPatterns = b.comment("Case-insensitive substrings matching Screen class names to block when opening.")
+                .defineListAllowEmpty(List.of("blockedScreenPatterns"), () -> ScareRules.DEFAULT_BLOCKED_SCREEN_PATTERNS, o -> o instanceof String s && !s.isBlank());
             blockedGuiOverlayPatterns = b.comment("Case-insensitive substrings matching Forge IGuiOverlay IDs to cancel.")
                 .defineListAllowEmpty(List.of("blockedGuiOverlayPatterns"), () -> DEFAULT_BLOCKED_GUI_OVERLAY_PATTERNS, o -> o instanceof String s && !s.isBlank());
             blockedRenderListenerPrefixes = b.comment("Class name prefixes of Forge RenderGuiEvent/ScreenEvent listeners to gate while Clarity shield is active.")
@@ -487,6 +496,10 @@ public final class FeastConfig {
 
     public static boolean antiScareWorksWithoutDish() {
         return COMMON_SPEC.isLoaded() && COMMON.antiScareWorksWithoutDish.get();
+    }
+
+    public static boolean enableGenericAntiScareHeuristics() {
+        return !COMMON_SPEC.isLoaded() || COMMON.enableGenericAntiScareHeuristics.get();
     }
 
     public static boolean defuseFromTheFogCrash() {
@@ -772,5 +785,17 @@ public final class FeastConfig {
 
     public static List<? extends String> blockTitleFontNamespaces() {
         return CLIENT_SPEC.isLoaded() ? CLIENT.blockTitleFontNamespaces.get() : DEFAULT_BLOCKED_TITLE_FONT_NAMESPACES;
+    }
+
+    public static boolean enableClientGenericAntiScareHeuristics() {
+        return !CLIENT_SPEC.isLoaded() || CLIENT.enableGenericAntiScareHeuristics.get();
+    }
+
+    public static List<? extends String> blockedScreenPatterns() {
+        return CLIENT_SPEC.isLoaded() ? CLIENT.blockedScreenPatterns.get() : ScareRules.DEFAULT_BLOCKED_SCREEN_PATTERNS;
+    }
+
+    public static boolean muteAllHorrorModAudio() {
+        return !CLIENT_SPEC.isLoaded() || CLIENT.muteAllHorrorModAudio.get();
     }
 }

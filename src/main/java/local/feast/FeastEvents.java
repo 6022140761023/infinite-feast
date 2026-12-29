@@ -31,6 +31,7 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -231,6 +232,11 @@ public final class FeastEvents {
         applyVanillaAbsorption(p, Rules.has(f, Rules.DIVINE));
         DivinityData.saveHealth(p);
         e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onContainerOpen(PlayerContainerEvent.Open e) {
+        AntiScareServer.onContainerOpen(e);
     }
 
     @SubscribeEvent

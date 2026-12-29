@@ -171,6 +171,102 @@ public class RulesTest {
         verify("1/20".equals(formatHealthLabel(0.4f, 20f, 0f)), "living fractional hp shows 1");
         verify("0/20".equals(formatHealthLabel(0f, 20f, Float.NaN)), "zero hp and NaN absorption");
         verify("20/20".equals(formatHealthLabel(50f, 20f, -5f)), "clamped hp and negative absorption");
+        verify("20/20".equals(formatHealthLabel(50f, 20f, -5f)), "clamped hp and negative absorption");
+
+        // v0.7.2 comprehensive anti-scare rules
+        var emptyCfg = java.util.List.<String>of();
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.midnightlurker.client.screens.Jumpscare1Stage0Overlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) != null, "gate midnightlurker jumpscare");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.theslumberingomen.client.screens.JscareoneOverlay eventHandler(Lnet/minecraftforge/client/event/ScreenEvent$Render$Post;)V", emptyCfg, true) != null, "gate omen jscare");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.theslumberingomen.procedures.ShakeyyProcedure execute(Lnet/minecraftforge/client/event/ViewportEvent$ComputeFov;)V", emptyCfg, true) != null, "gate omen camera shake");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.sons_of_sins.procedures.InsanityThrillProcedure execute(Lnet/minecraftforge/client/event/ViewportEvent$ComputeCameraAngles;)V", emptyCfg, true) != null, "gate sons_of_sins thrill");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.man.client.screens.Jumpscareingame2Overlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) != null, "gate man overlay");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.manfromtheshadow.client.screens.Frame1Overlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) != null, "gate shadow frame");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.boh.client.screens.FacehuggerOverlayOverlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) != null, "gate boh facehugger");
+        verify(ScareRules.matchRenderListener("ASM: class net.arphex.client.screens.JumpScareOverlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) != null, "gate arphex jumpscare");
+        verify(ScareRules.matchRenderListener("ASM: class com.example.UnknownScreamerOverlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) != null, "heuristic unknown screamer");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.midnightlurker.client.screens.ChasetimerfortestingOverlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) == null, "preserve lurker chase timer");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.theslumberingomen.client.screens.OverheatOverlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) == null, "preserve omen overheat");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.theslumberingomen.client.screens.SnowfallOverlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) == null, "preserve omen snowfall");
+        verify(ScareRules.matchRenderListener("ASM: class local.feast.FeastClient onRender(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) == null, "exempt infinitefeast");
+        verify(ScareRules.matchRenderListener("ASM: class net.minecraft.client.gui.Gui render(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, true) == null, "exempt minecraft");
+        verify(ScareRules.matchRenderListener("ASM: class net.mcreator.midnightlurker.client.screens.Jumpscare1Stage0Overlay eventHandler(Lnet/minecraftforge/client/event/RenderGuiEvent$Pre;)V", emptyCfg, false) == null, "heuristic off respects empty config");
+
+        verify(ScareRules.isBlockedScareScreen("net.mcreator.smile.client.gui.JumpscareSmilerScreen", emptyCfg, true), "block lightsout jumpscare screen");
+        verify(ScareRules.isBlockedScareScreen("net.mcreator.creepingwoods.client.gui.GhostJumpscareScreen", emptyCfg, true), "block creepingwoods jumpscare screen");
+        verify(ScareRules.isBlockedScareScreen("net.mcreator.theslumberingomen.client.gui.JumpscareScreen", emptyCfg, true), "block omen jumpscare screen");
+        verify(ScareRules.isBlockedScareScreen("net.mcreator.boh.client.gui.KillscreenWFScreen", emptyCfg, true), "block boh killscreen");
+        verify(!ScareRules.isBlockedScareScreen("net.minecraft.client.gui.screens.inventory.InventoryScreen", emptyCfg, true), "preserve vanilla inventory screen");
+        verify(!ScareRules.isBlockedScareScreen("net.mcreator.smile.client.gui.AncientNoteFacesGUIScreen", emptyCfg, true), "preserve lightsout note screen");
+        verify(ScareRules.isBlockedScareMenu("net.mcreator.smile.world.inventory.JumpscareSmilerMenu", true), "block lightsout menu");
+        verify(ScareRules.isBlockedScareMenu("net.mcreator.creepingwoods.world.inventory.HallucinationJumpscareMenu", true), "block creepingwoods menu");
+        verify(ScareRules.isBlockedScareMenu("net.mcreator.theslumberingomen.world.inventory.JumpscareMenu", true), "block omen menu");
+        verify(!ScareRules.isBlockedScareMenu("net.minecraft.world.inventory.ChestMenu", true), "preserve vanilla chest menu");
+
+        verify(ScareRules.isBlockedGuiOverlay("eyesinthedarkness:jumpscare", emptyCfg, true), "block eyes overlay");
+        verify(ScareRules.isBlockedGuiOverlay("sanitydim:sanity_overlay", emptyCfg, true), "block sanity overlay");
+        verify(!ScareRules.isBlockedGuiOverlay("minecraft:hotbar", emptyCfg, true), "preserve vanilla hotbar");
+        verify(!ScareRules.isBlockedGuiOverlay("infinitefeast:divinity_hud", emptyCfg, true), "preserve own hud");
+
+        var watching = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("the_slumbering_omen", "jumpscare_trigger");
+        verify(ScareRules.isScareMobEffect(watching, true), "cleanse omen jumpscare trigger");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("the_slumbering_omen", "jsa"), true), "cleanse omen jsa");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("the_slumbering_omen", "faceme"), true), "cleanse omen faceme");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("midnightlurker", "insanity_faces"), true), "cleanse lurker insanity faces");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("man_from_the_shadow", "death_jumpscare_1"), true), "cleanse shadow death jumpscare");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("creepingwoods", "static_effect"), true), "cleanse creepingwoods static");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("boh", "face_hugger_effect"), true), "cleanse boh facehugger");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("slenderman", "stunned"), true), "cleanse slenderman stunned");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("skinandbonesremastered", "frozen_slaughter"), true), "cleanse skinbones frozen slaughter");
+        verify(ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("whispers_of_the_wendigo", "insanity"), true), "cleanse wendigo insanity");
+        verify(!ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("the_slumbering_omen", "shielded"), true), "preserve omen shielded buff");
+        verify(!ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecraft", "night_vision"), true), "preserve vanilla night vision");
+        verify(!ScareRules.isScareMobEffect(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("infinitefeast", "clarity"), true), "preserve own effect");
+
+        verify(ScareRules.shouldMuteSound("boh:whiteface_scream", emptyCfg, emptyCfg, true), "mute boh scream");
+        verify(ScareRules.shouldMuteSound("midnightlurker:lurkerjumpscare", emptyCfg, emptyCfg, true), "mute lurker jumpscare");
+        verify(ScareRules.shouldMuteSound("the_slumbering_omen:distortedstalkedscreech", emptyCfg, emptyCfg, true), "mute omen screech");
+        verify(ScareRules.shouldMuteSound("arphex:horrorcrash", emptyCfg, emptyCfg, true), "mute arphex horrorcrash");
+        verify(ScareRules.shouldMuteSound("unknownmod:mega_screech", emptyCfg, emptyCfg, true), "heuristic mute screech");
+        verify(!ScareRules.shouldMuteSound("minecraft:entity.ghast.scream", emptyCfg, emptyCfg, true), "preserve vanilla ghast scream");
+        verify(!ScareRules.shouldMuteSound("minecraft:entity.player.hurt", emptyCfg, emptyCfg, true), "preserve vanilla player hurt");
+
+        verify(ScareRules.isHorrorEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("midnightlurker", "lurker"), emptyCfg, true), "builtin horror lurker");
+        verify(ScareRules.isHorrorEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("the_slumbering_omen", "omen"), emptyCfg, true), "builtin horror omen");
+        verify(ScareRules.isHorrorEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("bread_dweller", "bread_dweller"), emptyCfg, true), "builtin horror dweller");
+        verify(ScareRules.isHorrorEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("custom_spookmod", "thing"), emptyCfg, true), "heuristic horror ns");
+        verify(!ScareRules.isHorrorEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecraft", "zombie"), emptyCfg, true), "preserve vanilla zombie");
+        verify(!ScareRules.isHorrorEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("touhou_little_maid", "maid"), emptyCfg, true), "preserve maid");
+        verify(!ScareRules.isHorrorEntity(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("guardvillagers", "guard"), emptyCfg, true), "preserve guard");
+        verify(ScareRules.isJumpscareDummy(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("arphex", "rush_scare"), emptyCfg, true), "dummy arphex rush_scare");
+        verify(ScareRules.isJumpscareDummy(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("the_knocker", "knockerstalklooked"), emptyCfg, true), "dummy knocker");
+        verify(ScareRules.isJumpscareDummy(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("othermod", "jumpscare_ghost"), emptyCfg, true), "heuristic dummy");
+        verify(!ScareRules.isJumpscareDummy(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecraft", "zombie"), emptyCfg, true), "preserve vanilla mob");
+
+        verify(!ScareRules.isJumpscareDummy(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecraft", "zombie"), emptyCfg, true), "preserve vanilla mob");
+
+        // Full horror-mod audio/music silence (Mokey, Dweller, chase themes, ambience) & BOH extra screens
+        verify(ScareRules.shouldMuteSound("mokey:chase_1", emptyCfg, emptyCfg, true, true), "mute mokey chase_1");
+        verify(ScareRules.shouldMuteSound("mokey:cavenoise_1", emptyCfg, emptyCfg, true, true), "mute mokey cavenoise_1");
+        verify(ScareRules.shouldMuteSound("mokey:spotted", emptyCfg, emptyCfg, true, true), "mute mokey spotted");
+        verify(ScareRules.shouldMuteSound("cartoon_dweller:chase_2", emptyCfg, emptyCfg, true, true), "mute cartoon dweller chase_2");
+        verify(ScareRules.shouldMuteSound("man_from_the_shadow:js01", emptyCfg, emptyCfg, true, true), "mute shadow js01");
+        verify(ScareRules.shouldMuteSound("man_from_the_shadow:chase_theme", emptyCfg, emptyCfg, true, true), "mute shadow chase theme");
+        verify(ScareRules.shouldMuteSound("creepingwoods:music.horror_piano", emptyCfg, emptyCfg, true, true), "mute creepingwoods horror piano");
+        verify(ScareRules.shouldMuteSound("the_slumbering_omen:betterdrumchasetheme", emptyCfg, emptyCfg, true, true), "mute omen chase theme");
+        verify(ScareRules.shouldMuteSound("whispers_of_the_wendigo:screm1", emptyCfg, emptyCfg, true, true), "mute wendigo screm1");
+        verify(ScareRules.shouldMuteSound("boh:ben_burning", emptyCfg, emptyCfg, true, true), "mute boh ben_burning");
+        verify(ScareRules.shouldMuteSound("enhancedvisuals:ringing", emptyCfg, emptyCfg, true, true), "mute enhancedvisuals ringing");
+        verify(!ScareRules.shouldMuteSound("minecraft:music.game", emptyCfg, emptyCfg, true, true), "preserve vanilla game music");
+        verify(!ScareRules.shouldMuteSound("minecraft:entity.ghast.scream", emptyCfg, emptyCfg, true, true), "preserve vanilla ghast scream (full mute on)");
+        verify(!ScareRules.shouldMuteSound("ambientsounds:wind", emptyCfg, emptyCfg, true, true), "preserve ambientsounds wind");
+        verify(!ScareRules.shouldMuteSound("waystones:waystone_activate", emptyCfg, emptyCfg, true, true), "preserve waystones");
+        verify(!ScareRules.shouldMuteSound("tacz:gun_fire", emptyCfg, emptyCfg, true, true), "preserve tacz gun fire");
+        verify(!ScareRules.shouldMuteSound("infinitefeast:divinity_shield", emptyCfg, emptyCfg, true, true), "preserve infinitefeast");
+        verify(ScareRules.isBlockedScareScreen("net.mcreator.boh.client.gui.WitnessUIScreen", emptyCfg, true), "block boh witness screen");
+        verify(ScareRules.isBlockedScareScreen("net.mcreator.boh.client.gui.ForgivenesScreenScreen", emptyCfg, true), "block boh forgiveness screen");
+        verify(ScareRules.isBlockedScareMenu("net.mcreator.boh.world.inventory.WitnessUIMenu", true), "block boh witness menu");
+        verify(ScareRules.isBlockedScareMenu("net.mcreator.boh.world.inventory.ForgivenesScreenMenu", true), "block boh forgiveness menu");
+
         System.out.println(count + " rule checks passed");
     }
 }

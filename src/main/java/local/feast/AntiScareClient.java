@@ -14,7 +14,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.PostChain;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
@@ -183,29 +186,13 @@ public final class AntiScareClient {
         LAST_OBSERVED_SOUND_TICK.clear();
     }
 
-    private static boolean matchesPattern(String lowerValue, List<? extends String> patterns) {
-        if (lowerValue == null || lowerValue.isEmpty() || patterns == null) {
-            return false;
-        }
-        for (String raw : patterns) {
-            if (raw == null || raw.isBlank()) continue;
-            String needle = raw.toLowerCase(Locale.ROOT);
-            if (lowerValue.contains(needle)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     @Nullable
     private static String matchRenderPrefix(String desc) {
-        if (desc == null || desc.isEmpty()) return null;
-        for (String prefix : FeastConfig.blockedRenderListenerPrefixes()) {
-            if (prefix != null && !prefix.isBlank() && desc.contains(prefix)) {
-                return prefix;
-            }
-        }
-        return null;
+        return ScareRules.matchRenderListener(
+            desc,
+            FeastConfig.blockedRenderListenerPrefixes(),
+            FeastConfig.enableClientGenericAntiScareHeuristics()
+        );
     }
 
     private static float safeVolume(SoundInstance sound) {
@@ -220,7 +207,11 @@ public final class AntiScareClient {
         return source == SoundSource.HOSTILE
             || source == SoundSource.AMBIENT
             || source == SoundSource.MASTER
-            || source == SoundSource.NEUTRAL;
+            || source == SoundSource.NEUTRAL
+            || source == SoundSource.RECORDS
+            || source == SoundSource.MUSIC
+            || source == SoundSource.VOICE
+            || source == SoundSource.BLOCKS;
     }
 
     private static SoundInstance wrapClamped(SoundInstance sound, float maxVolume) {
@@ -243,7 +234,9 @@ public final class AntiScareClient {
                 RenderGuiEvent.Pre.class,
                 RenderGuiEvent.Post.class,
                 ScreenEvent.Render.Pre.class,
-                ScreenEvent.Render.Post.class
+                ScreenEvent.Render.Post.class,
+                ViewportEvent.ComputeCameraAngles.class,
+                ViewportEvent.ComputeFov.class
             };
 
             for (Class<?> eventClass : targets) {
@@ -258,9 +251,10 @@ public final class AntiScareClient {
 
     private static void gateEventListeners(int busId, Class<?> eventClass) {
         try {
+            boolean isViewport = ViewportEvent.class.isAssignableFrom(eventClass);
             RenderGate.install(busId, eventClass, AntiScareClient::matchRenderPrefix,
-                prefix -> ClientDivinityState.isAntiScareActive() && FeastConfig.enableOverlayShield()
-                    && FeastConfig.blockedRenderListenerPrefixes().contains(prefix),
+                prefix -> ClientDivinityState.isAntiScareActive()
+                    && (isViewport ? FeastConfig.enableCameraStabilizer() : FeastConfig.enableOverlayShield()),
                 prefix -> {
                     GATED_COUNT.incrementAndGet();
                     record("GATE_INSTALLED", prefix, "已挂载门控");
@@ -282,11 +276,13 @@ public final class AntiScareClient {
         boolean master = ClientDivinityState.serverMaster();
         String msg = String.format(
             Locale.ROOT,
-            "AntiScare: %s | 开关=%s | 资格=%s | 总配置=%s | 音效=%s(≤%.2f) | 遮罩=%s | 镜头=%s | 滤镜=%s | 门控=%d | 累计拦截=%d",
+            "AntiScare: %s | 开关=%s | 资格=%s | 总配置=%s | 通用启发式=%s | 恐怖全静音=%s | 音效=%s(≤%.2f) | 遮罩=%s | 镜头=%s | 滤镜=%s | 门控=%d | 累计拦截=%d",
             active ? "ON" : "OFF",
             switchOn ? "开" : "关",
             access ? "已解锁" : "未解锁",
             master ? "开" : "关",
+            FeastConfig.enableClientGenericAntiScareHeuristics() ? "开" : "关",
+            FeastConfig.muteAllHorrorModAudio() ? "开" : "关",
             FeastConfig.enableSoundShield() ? "开" : "关",
             FeastConfig.maxHostileSoundVolume(),
             FeastConfig.enableOverlayShield() ? "开" : "关",
@@ -463,7 +459,7 @@ public final class AntiScareClient {
             if (location == null) return;
 
             String id = location.toString().toLowerCase(Locale.ROOT);
-            if (matchesPattern(id, FeastConfig.blockedSoundPatterns()) || FeastConfig.extraScareSoundIds().contains(id)) {
+            if (ScareRules.shouldMuteSound(id, FeastConfig.blockedSoundPatterns(), FeastConfig.extraScareSoundIds(), FeastConfig.enableClientGenericAntiScareHeuristics(), FeastConfig.muteAllHorrorModAudio())) {
                 e.setSound(null);
                 BLOCKED_TOTAL.incrementAndGet();
                 record("SOUND_MUTED", id, "已静音");
@@ -495,6 +491,28 @@ public final class AntiScareClient {
         }
 
         @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void onScreenOpening(ScreenEvent.Opening e) {
+            if (!ClientDivinityState.isAntiScareActive() || !FeastConfig.enableOverlayShield()) {
+                return;
+            }
+            Screen next = e.getNewScreen();
+            if (next == null) {
+                return;
+            }
+            if (ScareRules.isBlockedScareScreen(next.getClass().getName(), FeastConfig.blockedScreenPatterns(), FeastConfig.enableClientGenericAntiScareHeuristics())) {
+                e.setCanceled(true);
+                if (next instanceof AbstractContainerScreen<?> cs) {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc.getConnection() != null) {
+                        mc.getConnection().send(new ServerboundContainerClosePacket(cs.getMenu().containerId));
+                    }
+                }
+                BLOCKED_TOTAL.incrementAndGet();
+                record("SCREEN_BLOCKED", next.getClass().getSimpleName(), "已拦截跳脸界面");
+            }
+        }
+
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onRenderGuiOverlayPre(RenderGuiOverlayEvent.Pre e) {
             if (!ClientDivinityState.isAntiScareActive() || !FeastConfig.enableOverlayShield()) {
                 return;
@@ -519,7 +537,7 @@ public final class AntiScareClient {
                     record("TITLE_ERROR", id, "无法读取标题，已停止检查");
                 }
             }
-            if (matchesPattern(id, FeastConfig.blockedGuiOverlayPatterns())) {
+            if (ScareRules.isBlockedGuiOverlay(id, FeastConfig.blockedGuiOverlayPatterns(), FeastConfig.enableClientGenericAntiScareHeuristics())) {
                 e.setCanceled(true);
                 BLOCKED_TOTAL.incrementAndGet();
                 record("OVERLAY_BLOCKED", id, "已拦截");
