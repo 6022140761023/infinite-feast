@@ -3,12 +3,8 @@ package local.feast;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -122,30 +118,6 @@ public class DishItem extends Item {
                     }
                 }
                 DivinityData.saveHealth(p);
-                SoundEvent sound = power == Rules.ALL
-                    ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE
-                    : SoundEvents.PLAYER_LEVELUP;
-                p.getLevel().playSound(
-                    null,
-                    p.getX(),
-                    p.getY(),
-                    p.getZ(),
-                    sound,
-                    SoundSource.PLAYERS,
-                    power == Rules.ALL ? 0.9f : 1.0f,
-                    1.0f
-                );
-                p.getLevel().sendParticles(
-                    ParticleTypes.END_ROD,
-                    p.getX(),
-                    p.getY() + p.getBbHeight() * 0.5,
-                    p.getZ(),
-                    20,
-                    0.5,
-                    0.6,
-                    0.5,
-                    0.08
-                );
                 p.displayClientMessage(Component.translatable("feast.new", getDescription()), true);
                 FeastNetwork.sync(p, ClientDivinityState.EVENT_UNLOCK);
             } else if (FeastConfig.enableStackableHp() && isHpStackDish(power) && canStackHp(p)) {
@@ -164,32 +136,11 @@ public class DishItem extends Item {
                     FeastEvents.applyDivineMobilityBuffs(p, f, InfinityGear.bonus(p));
                 }
                 DivinityData.saveHealth(p);
-                p.getLevel().playSound(
-                    null,
-                    p.getX(),
-                    p.getY(),
-                    p.getZ(),
-                    SoundEvents.PLAYER_LEVELUP,
-                    SoundSource.PLAYERS,
-                    0.85f,
-                    1.2f
-                );
-                p.getLevel().sendParticles(
-                    ParticleTypes.END_ROD,
-                    p.getX(),
-                    p.getY() + p.getBbHeight() * 0.5,
-                    p.getZ(),
-                    14,
-                    0.4,
-                    0.5,
-                    0.4,
-                    0.06
-                );
                 p.displayClientMessage(
                     Component.translatable("feast.hp_stack", Math.round(gained), Math.round(p.getMaxHealth())),
                     true
                 );
-                FeastNetwork.sync(p, ClientDivinityState.EVENT_SHIELD_FULL);
+                FeastNetwork.sync(p, ClientDivinityState.EVENT_SILENT);
             } else if (FeastConfig.allowShiftReconsume() && p.isShiftKeyDown()) {
                 DivinityData.applyHealth(p, f);
                 p.setHealth(p.getMaxHealth());
@@ -209,29 +160,8 @@ public class DishItem extends Item {
                     SanityCompat.restoreFullSanity(p);
                 }
                 DivinityData.saveHealth(p);
-                p.getLevel().playSound(
-                    null,
-                    p.getX(),
-                    p.getY(),
-                    p.getZ(),
-                    SoundEvents.EXPERIENCE_ORB_PICKUP,
-                    SoundSource.PLAYERS,
-                    0.8f,
-                    1.15f
-                );
-                p.getLevel().sendParticles(
-                    ParticleTypes.END_ROD,
-                    p.getX(),
-                    p.getY() + p.getBbHeight() * 0.5,
-                    p.getZ(),
-                    8,
-                    0.35,
-                    0.45,
-                    0.35,
-                    0.04
-                );
                 p.displayClientMessage(Component.translatable("feast.reconsume_heal", getDescription()), true);
-                FeastNetwork.sync(p, ClientDivinityState.EVENT_SHIELD_FULL);
+                FeastNetwork.sync(p, ClientDivinityState.EVENT_SILENT);
             } else {
                 p.displayClientMessage(Component.translatable("feast.known", getDescription()), true);
             }
