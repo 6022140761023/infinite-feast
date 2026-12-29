@@ -26,7 +26,10 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
@@ -312,7 +315,7 @@ public final class InfinityGear {
             Set<UUID> hit = new HashSet<>();
             int sweptCount = 0;
 
-            for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box, m -> m != target && m != player && isAliveHostileFor(player, m))) {
+            for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box, m -> m != target && m != player && isJudgmentTarget(player, m))) {
                 if (mob.getBoundingBox().getCenter().distanceToSqr(center) <= radiusSq && hit.add(mob.getUUID())) {
                     if (sweepDamage > 0f) {
                         DamageSource src = player.damageSources().playerAttack(player);
@@ -349,7 +352,8 @@ public final class InfinityGear {
 
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
-        int cooldownTicks = FeastConfig.swordBeamCooldownTicks();
+        boolean aoeMode = FeastConfig.swordAoeMode();
+        int cooldownTicks = aoeMode ? FeastConfig.swordAoeCooldownTicks() : FeastConfig.swordBeamCooldownTicks();
         long ready = DivinityData.swordAbilityReady(player);
         if (ready - now > cooldownTicks) {
             ready = now;
@@ -369,59 +373,109 @@ public final class InfinityGear {
                 player.getCooldowns().addCooldown(stack.getItem(), cooldownTicks);
             }
 
-            double range = FeastConfig.swordBeamRange();
-            double splashRadius = FeastConfig.swordBeamRadius();
-            double corridorSq = BEAM_CORRIDOR_RADIUS * BEAM_CORRIDOR_RADIUS;
-            double splashSq = splashRadius * splashRadius;
+            int flags = DivinityData.flags(player);
+            boolean divine = Rules.has(flags, Rules.DIVINE);
             float beamDamage = FeastConfig.swordBeamDamage();
-
-            Vec3 eyePos = player.getEyePosition();
-            Vec3 rawLook = player.getLookAngle();
-            Vec3 look = rawLook.lengthSqr() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : rawLook.normalize();
-            Vec3 desiredEnd = eyePos.add(look.scale(range));
-            BlockHitResult blockHit = level.clip(new ClipContext(
-                eyePos, desiredEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
-            ));
-            Vec3 impact = blockHit.getType() == HitResult.Type.MISS ? desiredEnd : blockHit.getLocation();
-            double actualLength = eyePos.distanceTo(impact);
-
-            for (double d = BEAM_SAMPLE_STEP; d <= actualLength; d += BEAM_SAMPLE_STEP) {
-                Vec3 pt = eyePos.add(look.scale(d));
-                level.sendParticles(ParticleTypes.END_ROD, pt.x, pt.y, pt.z, 2, 0.08, 0.08, 0.08, 0.01);
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pt.x, pt.y, pt.z, 2, 0.12, 0.12, 0.12, 0.02);
-            }
-            level.sendParticles(ParticleTypes.END_ROD, impact.x, impact.y, impact.z, 20, splashRadius * 0.25, 0.5, splashRadius * 0.25, 0.08);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, impact.x, impact.y, impact.z, 24, splashRadius * 0.3, 0.6, splashRadius * 0.3, 0.1);
-
-            AABB queryBox = new AABB(eyePos, impact).inflate(Math.max(BEAM_CORRIDOR_RADIUS, splashRadius));
             int clearedProjectiles = 0;
-            for (Projectile proj : level.getEntitiesOfClass(Projectile.class, queryBox, p -> isHostileProjectile(p, true))) {
-                if (inBeamArea(proj, eyePos, impact, corridorSq, splashSq)) {
-                    proj.discard();
-                    clearedProjectiles++;
-                }
-            }
-
-            Set<UUID> hit = new HashSet<>();
             int hitCount = 0;
-            for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, queryBox, m -> m != player && isAliveHostileFor(player, m))) {
-                if (inBeamArea(mob, eyePos, impact, corridorSq, splashSq) && hit.add(mob.getUUID())) {
-                    if (beamDamage > 0f) {
-                        DamageSource src = player.damageSources().playerAttack(player);
-                        if (CapPierce.isActive(player)) {
-                            CapPierce.applyPiercingDamage(player, mob, src, beamDamage);
-                        } else {
-                            mob.invulnerableTime = 0;
-                            mob.hurt(src, beamDamage);
-                        }
+
+            if (aoeMode) {
+                double radius = divine ? FeastConfig.swordAoeDivineRadius() : FeastConfig.swordAoeRadius();
+                double radiusSq = radius * radius;
+                Vec3 center = player.getBoundingBox().getCenter();
+                AABB queryBox = player.getBoundingBox().inflate(radius);
+
+                for (Projectile proj : level.getEntitiesOfClass(Projectile.class, queryBox, p -> isHostileProjectile(p, true))) {
+                    if (proj.getBoundingBox().getCenter().distanceToSqr(center) <= radiusSq) {
+                        proj.discard();
+                        clearedProjectiles++;
                     }
-                    hitCount++;
+                }
+
+                Set<UUID> hit = new HashSet<>();
+                int particleBudget = 24;
+                for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, queryBox, m -> m != player && isJudgmentTarget(player, m))) {
+                    if (mob.getBoundingBox().getCenter().distanceToSqr(center) <= radiusSq && hit.add(mob.getUUID())) {
+                        if (beamDamage > 0f) {
+                            float dmg = Math.max(beamDamage, mob.getMaxHealth() + 1000f);
+                            DamageSource src = player.damageSources().playerAttack(player);
+                            if (CapPierce.isActive(player)) {
+                                CapPierce.applyPiercingDamage(player, mob, src, dmg);
+                            } else {
+                                mob.invulnerableTime = 0;
+                                mob.hurt(src, dmg);
+                            }
+                        }
+                        if (particleBudget-- > 0) {
+                            Vec3 pos = mob.getBoundingBox().getCenter();
+                            level.sendParticles(ParticleTypes.END_ROD, pos.x, pos.y, pos.z, 3, 0.25, 0.4, 0.25, 0.05);
+                            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 4, 0.25, 0.4, 0.25, 0.08);
+                        }
+                        hitCount++;
+                    }
+                }
+
+                double innerR = 3.5;
+                double outerR = Math.min(10.0, radius * 0.35);
+                double py = player.getY() + 0.9;
+                for (int i = 0; i < 32; i++) {
+                    double angle = (Math.PI * 2.0 * i) / 32.0;
+                    double cos = Math.cos(angle);
+                    double sin = Math.sin(angle);
+                    level.sendParticles(ParticleTypes.END_ROD, player.getX() + cos * innerR, py, player.getZ() + sin * innerR, 1, 0.0, 0.05, 0.0, 0.02);
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX() + cos * outerR, py, player.getZ() + sin * outerR, 1, 0.0, 0.05, 0.0, 0.04);
+                }
+            } else {
+                double range = FeastConfig.swordBeamRange();
+                double splashRadius = FeastConfig.swordBeamRadius();
+                double corridorSq = BEAM_CORRIDOR_RADIUS * BEAM_CORRIDOR_RADIUS;
+                double splashSq = splashRadius * splashRadius;
+
+                Vec3 eyePos = player.getEyePosition();
+                Vec3 rawLook = player.getLookAngle();
+                Vec3 look = rawLook.lengthSqr() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : rawLook.normalize();
+                Vec3 desiredEnd = eyePos.add(look.scale(range));
+                BlockHitResult blockHit = level.clip(new ClipContext(
+                    eyePos, desiredEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
+                ));
+                Vec3 impact = blockHit.getType() == HitResult.Type.MISS ? desiredEnd : blockHit.getLocation();
+                double actualLength = eyePos.distanceTo(impact);
+
+                for (double d = BEAM_SAMPLE_STEP; d <= actualLength; d += BEAM_SAMPLE_STEP) {
+                    Vec3 pt = eyePos.add(look.scale(d));
+                    level.sendParticles(ParticleTypes.END_ROD, pt.x, pt.y, pt.z, 2, 0.08, 0.08, 0.08, 0.01);
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pt.x, pt.y, pt.z, 2, 0.12, 0.12, 0.12, 0.02);
+                }
+                level.sendParticles(ParticleTypes.END_ROD, impact.x, impact.y, impact.z, 20, splashRadius * 0.25, 0.5, splashRadius * 0.25, 0.08);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, impact.x, impact.y, impact.z, 24, splashRadius * 0.3, 0.6, splashRadius * 0.3, 0.1);
+
+                AABB queryBox = new AABB(eyePos, impact).inflate(Math.max(BEAM_CORRIDOR_RADIUS, splashRadius));
+                for (Projectile proj : level.getEntitiesOfClass(Projectile.class, queryBox, p -> isHostileProjectile(p, true))) {
+                    if (inBeamArea(proj, eyePos, impact, corridorSq, splashSq)) {
+                        proj.discard();
+                        clearedProjectiles++;
+                    }
+                }
+
+                Set<UUID> hit = new HashSet<>();
+                for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, queryBox, m -> m != player && isJudgmentTarget(player, m))) {
+                    if (inBeamArea(mob, eyePos, impact, corridorSq, splashSq) && hit.add(mob.getUUID())) {
+                        if (beamDamage > 0f) {
+                            DamageSource src = player.damageSources().playerAttack(player);
+                            if (CapPierce.isActive(player)) {
+                                CapPierce.applyPiercingDamage(player, mob, src, beamDamage);
+                            } else {
+                                mob.invulnerableTime = 0;
+                                mob.hurt(src, beamDamage);
+                            }
+                        }
+                        hitCount++;
+                    }
                 }
             }
 
             if (hitCount > 0) {
-                int flags = DivinityData.flags(player);
-                float leech = Rules.has(flags, Rules.DIVINE) ? FeastConfig.swordShieldLeechDivine() : FeastConfig.swordShieldLeechBase();
+                float leech = divine ? FeastConfig.swordShieldLeechDivine() : FeastConfig.swordShieldLeechBase();
                 leechShield(player, flags, leech);
             }
 
@@ -459,19 +513,41 @@ public final class InfinityGear {
                         le.hurt(src, reflectDamage);
                     }
                 }
-                double dx = player.getX() - le.getX();
-                double dz = player.getZ() - le.getZ();
-                if (dx * dx + dz * dz < 1.0E-6) {
-                    dx = 1.0;
-                    dz = 0.0;
+                if (DivinityData.repelEnabled(player)) {
+                    double dx = player.getX() - le.getX();
+                    double dz = player.getZ() - le.getZ();
+                    if (dx * dx + dz * dz < 1.0E-6) {
+                        dx = 1.0;
+                        dz = 0.0;
+                    }
+                    le.knockback(0.8, dx, dz);
                 }
-                le.knockback(0.8, dx, dz);
                 Vec3 pos = le.getBoundingBox().getCenter();
                 player.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 10, 0.3, 0.4, 0.3, 0.05);
             } finally {
                 IN_REFLECT_EFFECT.set(Boolean.FALSE);
             }
         }
+    }
+
+    public static boolean isJudgmentTarget(LivingEntity self, Entity entity) {
+        if (!(entity instanceof LivingEntity le) || !le.isAlive() || entity == self) return false;
+        if (entity instanceof Player
+            || entity instanceof AbstractVillager
+            || entity instanceof Allay
+            || (entity instanceof IronGolem golem && golem.isPlayerCreated())
+            || (entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null)
+            || (self != null && entity.isAlliedTo(self))) {
+            return false;
+        }
+        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        if (id != null) {
+            String ns = id.getNamespace();
+            if ("guardvillagers".equals(ns) || "touhou_little_maid".equals(ns) || Feast.ID.equals(ns)) {
+                return false;
+            }
+        }
+        return isHostileEntityFor(self, le) || AntiScareServer.isHorrorEntity(id);
     }
 
     public static boolean isHostileEntityFor(LivingEntity self, Entity entity) {

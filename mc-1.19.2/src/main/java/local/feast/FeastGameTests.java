@@ -480,16 +480,23 @@ public class FeastGameTests {
         check(h, !p.hasEffect(MobEffects.DARKNESS), "Darkness not cleared");
         check(h, !p.hasEffect(MobEffects.CONFUSION), "Nausea not cleared");
 
-        // 4. Ambush repel pushes freshly spawned Enemy away while leaving Villager untouched
+        // 4. Ambush repel respects Repel (R) toggle while Clarity (K) stays active
         Zombie ambush = EntityType.ZOMBIE.create(level);
         Villager friend = EntityType.VILLAGER.create(level);
         check(h, ambush != null && friend != null, "Ambush/villager spawn failed");
         ambush.setPos(p.getX() + 1.5, p.getY(), p.getZ());
         ambush.tickCount = 1;
+        ambush.setDeltaMovement(Vec3.ZERO);
         friend.setPos(p.getX() - 1.5, p.getY(), p.getZ());
         level.addFreshEntity(ambush);
         level.addFreshEntity(friend);
         double friendStartDist = friend.distanceTo(p);
+
+        DivinityData.setRepelEnabled(p, false);
+        AntiScareServer.tickPlayer(p, 21L);
+        check(h, ambush.distanceTo(p) < 2.5,
+            "Ambush zombie was still repelled with Repel OFF: dist=" + ambush.distanceTo(p));
+        DivinityData.setRepelEnabled(p, true);
 
         AntiScareServer.tickPlayer(p, 22L);
         check(h, ambush.distanceTo(p) > 4.5 || ambush.getDeltaMovement().lengthSqr() > 0.1,
@@ -944,10 +951,19 @@ public class FeastGameTests {
             check(h, !bystander.isAlive() || bystander.getHealth() < bystander.getMaxHealth(), "Built-in sword sweep failed");
             check(h, Math.abs(friend.getHealth() - friend.getMaxHealth()) < 0.01f, "Built-in sword sweep harmed villager!");
 
-            DivinityData.setSwordAbilityReady(p, 0L);
-            check(h, InfinityGear.onSwordRightClick(p, InteractionHand.MAIN_HAND, swordStack), "Built-in sword beam failed");
-            check(h, arrow.isRemoved(), "Built-in sword beam did not clear hostile arrow");
-            check(h, Math.abs(friend.getHealth() - friend.getMaxHealth()) < 0.01f, "Built-in sword beam harmed villager!");
+            Zombie behind = EntityType.ZOMBIE.create(level);
+            check(h, behind != null, "Behind zombie spawn failed");
+            behind.setPos(p.getX(), p.getY(), p.getZ() - 12.0);
+            level.addFreshEntity(behind);
+            try {
+                DivinityData.setSwordAbilityReady(p, 0L);
+                check(h, InfinityGear.onSwordRightClick(p, InteractionHand.MAIN_HAND, swordStack), "Built-in sword 360 AoE failed");
+                check(h, !behind.isAlive() || behind.getHealth() <= 0f, "360 AoE did not slay zombie behind player: hp=" + behind.getHealth());
+                check(h, arrow.isRemoved(), "Built-in sword 360 AoE did not clear hostile arrow");
+                check(h, Math.abs(friend.getHealth() - friend.getMaxHealth()) < 0.01f, "Built-in sword 360 AoE harmed villager!");
+            } finally {
+                behind.discard();
+            }
 
             // 4. Unequipping full built-in armor revokes flight and clears transient modifiers
             p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);

@@ -155,6 +155,10 @@ public final class FeastConfig {
         public final ForgeConfigSpec.DoubleValue swordBeamRange;
         public final ForgeConfigSpec.DoubleValue swordBeamRadius;
         public final ForgeConfigSpec.DoubleValue swordBeamDamage;
+        public final ForgeConfigSpec.BooleanValue swordAoeMode;
+        public final ForgeConfigSpec.DoubleValue swordAoeRadius;
+        public final ForgeConfigSpec.DoubleValue swordAoeDivineRadius;
+        public final ForgeConfigSpec.IntValue swordAoeCooldownTicks;
         public final ForgeConfigSpec.DoubleValue chestplateReflectDamage;
         public final ForgeConfigSpec.DoubleValue chestplateReflectRange;
         public final ForgeConfigSpec.DoubleValue chestplateProjectileClearRange;
@@ -254,6 +258,10 @@ public final class FeastConfig {
             swordBeamRange = b.comment("Range in blocks of the Infinity Sword judgment beam.").defineInRange("swordBeamRange", 24.0, 4.0, 64.0);
             swordBeamRadius = b.comment("Splash radius around the beam impact point.").defineInRange("swordBeamRadius", 6.0, 1.0, 24.0);
             swordBeamDamage = b.comment("Damage dealt to hostile mobs by the Infinity Sword judgment beam.").defineInRange("swordBeamDamage", 50000.0, 0.0, 100000000.0);
+            swordAoeMode = b.comment("When true, Infinity Sword right-click unleashes a 360-degree Omni-Judgment AoE clearing all hostile and horror entities around the player (false = legacy forward beam).").define("swordAoeMode", true);
+            swordAoeRadius = b.comment("Base radius in blocks of the 360-degree Omni-Judgment AoE.").defineInRange("swordAoeRadius", 28.0, 4.0, 128.0);
+            swordAoeDivineRadius = b.comment("Radius in blocks of the 360-degree Omni-Judgment AoE with Origin Feast.").defineInRange("swordAoeDivineRadius", 40.0, 4.0, 128.0);
+            swordAoeCooldownTicks = b.comment("Cooldown in ticks for the 360-degree Omni-Judgment AoE (15 ticks = 0.75s).").defineInRange("swordAoeCooldownTicks", 15, 0, 7200);
             chestplateReflectDamage = b.comment("Reflect damage dealt by Infinity Chestplate to hostile attackers.").defineInRange("chestplateReflectDamage", 1000.0, 0.0, 100000000.0);
             chestplateReflectRange = b.comment("Maximum distance to reflect damage with Infinity Chestplate.").defineInRange("chestplateReflectRange", 8.0, 1.0, 32.0);
             chestplateProjectileClearRange = b.comment("Radius around Infinity Chestplate wearer to clear hostile projectiles.").defineInRange("chestplateProjectileClearRange", 4.0, 1.0, 16.0);
@@ -468,6 +476,22 @@ public final class FeastConfig {
 
     public static float swordBeamDamage() {
         return COMMON_SPEC.isLoaded() ? COMMON.swordBeamDamage.get().floatValue() : 50000f;
+    }
+
+    public static boolean swordAoeMode() {
+        return !COMMON_SPEC.isLoaded() || COMMON.swordAoeMode.get();
+    }
+
+    public static double swordAoeRadius() {
+        return COMMON_SPEC.isLoaded() ? COMMON.swordAoeRadius.get() : 28.0;
+    }
+
+    public static double swordAoeDivineRadius() {
+        return COMMON_SPEC.isLoaded() ? COMMON.swordAoeDivineRadius.get() : 40.0;
+    }
+
+    public static int swordAoeCooldownTicks() {
+        return COMMON_SPEC.isLoaded() ? COMMON.swordAoeCooldownTicks.get() : 15;
     }
 
     public static float chestplateReflectDamage() {

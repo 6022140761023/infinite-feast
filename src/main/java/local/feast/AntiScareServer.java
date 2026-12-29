@@ -72,6 +72,7 @@ public final class AntiScareServer {
         }
 
         if (FeastConfig.enableAmbushRepel()) {
+            boolean allowRepel = DivinityData.repelEnabled(player);
             double triggerRange = FeastConfig.ambushRepelTriggerRange();
             double triggerRangeSq = triggerRange * triggerRange;
             double targetDist = Math.max(triggerRange + 1.0, FeastConfig.ambushRepelTargetDistance());
@@ -89,6 +90,9 @@ public final class AntiScareServer {
                     continue;
                 }
                 boolean dummy = isJumpscareDummy(id);
+                if (!dummy && !allowRepel) {
+                    continue;
+                }
                 boolean horror = isHorrorEntity(id);
                 double effRangeSq = (horror || dummy) ? horrorTriggerSq : triggerRangeSq;
                 if (mob.distanceToSqr(player) > effRangeSq) {
@@ -137,6 +141,9 @@ public final class AntiScareServer {
 
         for (ServerPlayer player : level.players()) {
             if (!isActive(player) || mob.isAlliedTo(player)) {
+                continue;
+            }
+            if (!dummy && !DivinityData.repelEnabled(player)) {
                 continue;
             }
             if (mob.distanceToSqr(player) <= horrorTriggerSq) {
