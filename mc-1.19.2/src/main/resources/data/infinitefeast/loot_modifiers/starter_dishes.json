@@ -1,0 +1,12 @@
+{
+  "type": "infinitefeast:starter_dishes",
+  "conditions": [],
+  "items": [
+    "infinitefeast:world_fruit",
+    "infinitefeast:star_cake",
+    "infinitefeast:horizon_coffee",
+    "infinitefeast:yesterday_wine",
+    "infinitefeast:clarity_tea",
+    "infinitefeast:origin_feast"
+  ]
+}

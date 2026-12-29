@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+[[mods]]
+modId="infinitefeast"
+version="0.7.1"
+displayName="无尽贪婪 · 神性盛宴"
+description="All-in-one pack: six dishes, stackable max HP, vanilla absorption hearts, built-in Infinity Sword, Infinity Armor set & Infinity Shield, divine flight & mobility buffs, switchable Interdiction repel field, toggleable cap-piercing damage, and anti-jumpscare Clarity shield with optional Sanity restoration."
+[[dependencies.infinitefeast]]
+modId="forge"
+mandatory=true
+versionRange="[47.3.10,48)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.infinitefeast]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.infinitefeast]]
+modId="avaritia"
+mandatory=false
+versionRange="[1.1.6,)"
+ordering="AFTER"
+side="BOTH"

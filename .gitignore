@@ -1,0 +1,12 @@
+build/
+.gradle/
+run/
+work/
+outputs/
+logs/
+*.log
+mc-1.19.2/build/
+mc-1.19.2/.gradle/
+mc-1.19.2/run/
+fieldkit/
+hiruzen-cage-fire/

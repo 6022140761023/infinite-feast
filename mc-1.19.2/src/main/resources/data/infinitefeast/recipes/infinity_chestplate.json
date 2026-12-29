@@ -1,0 +1,45 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        { "type": "forge:mod_loaded", "modid": "avaritia" }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "ITI",
+          "IPI",
+          "CCC"
+        ],
+        "key": {
+          "I": { "item": "avaritia:infinity_ingot" },
+          "C": { "item": "avaritia:crystal_matrix_ingot" },
+          "T": { "item": "avaritia:infinity_catalyst" },
+          "P": { "item": "minecraft:netherite_chestplate" }
+        },
+        "result": { "item": "infinitefeast:infinity_chestplate" }
+      }
+    },
+    {
+      "conditions": [
+        { "type": "forge:not", "value": { "type": "forge:mod_loaded", "modid": "avaritia" } }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "NDN",
+          "BPB",
+          "NNN"
+        ],
+        "key": {
+          "N": { "item": "minecraft:netherite_ingot" },
+          "B": { "item": "minecraft:diamond_block" },
+          "D": { "item": "minecraft:nether_star" },
+          "P": { "item": "minecraft:netherite_chestplate" }
+        },
+        "result": { "item": "infinitefeast:infinity_chestplate" }
+      }
+    }
+  ]
+}

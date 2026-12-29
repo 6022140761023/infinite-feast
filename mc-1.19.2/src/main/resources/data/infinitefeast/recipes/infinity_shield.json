@@ -1,0 +1,77 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "avaritia"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "IMI",
+          "CSC",
+          "ITI"
+        ],
+        "key": {
+          "I": {
+            "item": "avaritia:infinity_ingot"
+          },
+          "M": {
+            "item": "avaritia:neutronium_ingot"
+          },
+          "C": {
+            "item": "avaritia:crystal_matrix_ingot"
+          },
+          "S": {
+            "item": "minecraft:shield"
+          },
+          "T": {
+            "item": "avaritia:infinity_catalyst"
+          }
+        },
+        "result": {
+          "item": "infinitefeast:infinity_shield"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:mod_loaded",
+            "modid": "avaritia"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "NBN",
+          "BSB",
+          "NDN"
+        ],
+        "key": {
+          "N": {
+            "item": "minecraft:netherite_ingot"
+          },
+          "B": {
+            "item": "minecraft:diamond_block"
+          },
+          "S": {
+            "item": "minecraft:shield"
+          },
+          "D": {
+            "item": "minecraft:nether_star"
+          }
+        },
+        "result": {
+          "item": "infinitefeast:infinity_shield"
+        }
+      }
+    }
+  ]
+}

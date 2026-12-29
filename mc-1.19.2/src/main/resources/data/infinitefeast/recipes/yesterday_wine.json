@@ -1,0 +1,64 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "avaritia"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          {
+            "item": "minecraft:clock"
+          },
+          {
+            "item": "minecraft:totem_of_undying"
+          },
+          {
+            "item": "minecraft:sweet_berries"
+          },
+          {
+            "item": "avaritia:infinity_catalyst"
+          }
+        ],
+        "result": {
+          "item": "infinitefeast:yesterday_wine"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:mod_loaded",
+            "modid": "avaritia"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          {
+            "item": "minecraft:clock"
+          },
+          {
+            "item": "minecraft:totem_of_undying"
+          },
+          {
+            "item": "minecraft:sweet_berries"
+          },
+          {
+            "item": "minecraft:chorus_fruit"
+          }
+        ],
+        "result": {
+          "item": "infinitefeast:yesterday_wine"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        { "type": "forge:mod_loaded", "modid": "avaritia" }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          " I ",
+          "CTC",
+          " S "
+        ],
+        "key": {
+          "I": { "item": "avaritia:infinity_ingot" },
+          "C": { "item": "avaritia:crystal_matrix_ingot" },
+          "T": { "item": "avaritia:infinity_catalyst" },
+          "S": { "item": "minecraft:netherite_sword" }
+        },
+        "result": { "item": "infinitefeast:infinity_sword" }
+      }
+    },
+    {
+      "conditions": [
+        { "type": "forge:not", "value": { "type": "forge:mod_loaded", "modid": "avaritia" } }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          " N ",
+          "BDB",
+          " S "
+        ],
+        "key": {
+          "N": { "item": "minecraft:netherite_block" },
+          "B": { "item": "minecraft:diamond_block" },
+          "D": { "item": "minecraft:nether_star" },
+          "S": { "item": "minecraft:netherite_sword" }
+        },
+        "result": { "item": "infinitefeast:infinity_sword" }
+      }
+    }
+  ]
+}

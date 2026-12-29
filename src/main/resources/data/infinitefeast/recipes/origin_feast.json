@@ -1,0 +1,86 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "avaritia"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "IAI",
+          "BSD",
+          "ICI"
+        ],
+        "key": {
+          "I": {
+            "item": "avaritia:infinity_ingot"
+          },
+          "S": {
+            "item": "avaritia:infinity_singularity"
+          },
+          "A": {
+            "item": "infinitefeast:world_fruit"
+          },
+          "B": {
+            "item": "infinitefeast:star_cake"
+          },
+          "C": {
+            "item": "infinitefeast:horizon_coffee"
+          },
+          "D": {
+            "item": "infinitefeast:yesterday_wine"
+          }
+        },
+        "result": {
+          "item": "infinitefeast:origin_feast"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:mod_loaded",
+            "modid": "avaritia"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "IAI",
+          "BSD",
+          "ICI"
+        ],
+        "key": {
+          "I": {
+            "item": "minecraft:netherite_ingot"
+          },
+          "S": {
+            "item": "minecraft:nether_star"
+          },
+          "A": {
+            "item": "infinitefeast:world_fruit"
+          },
+          "B": {
+            "item": "infinitefeast:star_cake"
+          },
+          "C": {
+            "item": "infinitefeast:horizon_coffee"
+          },
+          "D": {
+            "item": "infinitefeast:yesterday_wine"
+          }
+        },
+        "result": {
+          "item": "infinitefeast:origin_feast"
+        }
+      }
+    }
+  ]
+}

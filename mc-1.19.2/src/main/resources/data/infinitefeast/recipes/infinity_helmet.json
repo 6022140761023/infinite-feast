@@ -1,0 +1,45 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        { "type": "forge:mod_loaded", "modid": "avaritia" }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "III",
+          "IHI",
+          "CTC"
+        ],
+        "key": {
+          "I": { "item": "avaritia:infinity_ingot" },
+          "C": { "item": "avaritia:crystal_matrix_ingot" },
+          "T": { "item": "avaritia:infinity_catalyst" },
+          "H": { "item": "minecraft:netherite_helmet" }
+        },
+        "result": { "item": "infinitefeast:infinity_helmet" }
+      }
+    },
+    {
+      "conditions": [
+        { "type": "forge:not", "value": { "type": "forge:mod_loaded", "modid": "avaritia" } }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "NNN",
+          "BHB",
+          " D "
+        ],
+        "key": {
+          "N": { "item": "minecraft:netherite_ingot" },
+          "B": { "item": "minecraft:diamond_block" },
+          "D": { "item": "minecraft:nether_star" },
+          "H": { "item": "minecraft:netherite_helmet" }
+        },
+        "result": { "item": "infinitefeast:infinity_helmet" }
+      }
+    }
+  ]
+}

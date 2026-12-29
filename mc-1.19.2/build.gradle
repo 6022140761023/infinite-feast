@@ -1,0 +1,35 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+group = 'local.feast'
+repositories { maven { url = 'https://repo.spongepowered.org/repository/maven-public/' } }
+version = '1.19.2-0.7.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft {
+    mappings channel: 'official', version: '1.19.2'
+    runs {
+        gameTestServer {
+            workingDirectory project.file('build/gametest-1192')
+            property 'forge.enabledGameTestNamespaces', 'infinitefeast'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', file('build/createSrgToMcp/output.srg').absolutePath
+            mods { infinitefeast { source sourceSets.main } }
+        }
+    }
+}
+dependencies { minecraft 'net.minecraftforge:forge:1.19.2-43.5.2' }
+jar {
+    exclude 'local/feast/FeastGameTests*', 'data/infinitefeast/structures/test.nbt'
+    finalizedBy 'reobfJar'
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation' << '-Xlint:removal'
+}
+tasks.register('rulesTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'local.feast.RulesTest'
+}
+check.dependsOn rulesTest

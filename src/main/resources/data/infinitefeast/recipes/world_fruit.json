@@ -1,0 +1,61 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "avaritia"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          {
+            "item": "minecraft:golden_apple"
+          },
+          {
+            "item": "avaritia:ultimate_stew"
+          },
+          {
+            "item": "avaritia:crystal_matrix_ingot"
+          }
+        ],
+        "result": {
+          "item": "infinitefeast:world_fruit"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:mod_loaded",
+            "modid": "avaritia"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          {
+            "item": "minecraft:golden_apple"
+          },
+          {
+            "item": "minecraft:netherite_ingot"
+          },
+          {
+            "item": "minecraft:ghast_tear"
+          },
+          {
+            "item": "minecraft:glistering_melon_slice"
+          }
+        ],
+        "result": {
+          "item": "infinitefeast:world_fruit"
+        }
+      }
+    }
+  ]
+}
